@@ -106,7 +106,7 @@ function sfx(kind){
     notes.forEach((f,i)=>{
       const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;
       o.frequency.value=f;o.type=kind==='bad'?'sawtooth':'sine';
-      g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+      g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
       o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.2);
     });
   }catch(e){}
@@ -124,8 +124,8 @@ function note(midi,time,length,volume,type){
 function playAhead(){
   while(nextNote<audio.currentTime+.6){
     const i=beat%MELODY.length;
-    if(MELODY[i])note(MELODY[i],nextNote,.3,.035,'triangle');
-    if(i%4===0)note(BASS[i/4],nextNote,.9,.045,'sine');
+    if(MELODY[i])note(MELODY[i],nextNote,.3,.085,'triangle');
+    if(i%4===0)note(BASS[i/4],nextNote,.9,.11,'sine');
     beat++;nextNote+=.27;
   }
 }
