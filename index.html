@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5c2e">
+<title>Ang Unang Ani ni Lina - AWD Rice Field Game</title>
+<meta name="claude:search" content="Larong may kuwento tungkol sa AWD: gabayan si Lina, panoorin ang tubig sa observation well, at magpatubig kapag wala nang tubig para kumita ng puntos.">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="AWD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light;--leaf:#1f5c2e;--ink:#1d3310;--rice:#fbb236;--water:#1b7fc4;--bg:#f3f0e2;--card:#fffdf6;--red:#b8321f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+.app{max-width:620px;margin:auto}
+header{display:flex;align-items:center;gap:5px;background:var(--leaf);color:#fff;padding:8px 10px}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+header button{min-width:44px;min-height:44px;background:#ffffff26;color:#fff;padding:4px 8px}
+button{font:700 16px system-ui,sans-serif;min-height:50px;padding:10px 8px;border:0;border-radius:12px;background:#00d5c0;color:#17300a;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e8690c;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.gold{background:var(--rice)}.blue{background:var(--water);color:#fff}.soft{background:#e4ead2}.red{background:#c9390c;color:#fff}
+.full{width:100%;margin-top:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pad{padding:12px}
+.card{background:var(--card);border:1px solid #d9d3bb;border-radius:14px;padding:12px;margin-bottom:10px}
+h2{font-size:20px;margin:0 0 8px;color:var(--leaf)}h3{font-size:16px;margin:0 0 6px}
+p{margin:6px 0}
+svg{width:100%;height:auto;display:block}
+[hidden]{display:none!important}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{flex:1 1 130px}
+.chips button[aria-pressed=true]{background:var(--leaf);color:#fff}
+.bar{height:12px;background:#ded8bf;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf);transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:var(--card);border-bottom:1px solid #d9d3bb}
+.stats div{padding:5px 2px;font-size:12px}.stats b{display:block;font-size:19px}
+#field svg{max-height:40vh;margin:auto}#controls button{min-height:48px;padding:6px}
+#stages{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:6px 8px;font-size:12px;text-align:center}
+#stages span{border:1px solid #cfc8a8;border-radius:6px;padding:3px}#stages .on{background:var(--rice);font-weight:800}
+#msg{margin:6px 8px;min-height:56px;border-left:6px solid var(--leaf)}
+#msg.bad{border-color:var(--red);background:#fdeae5}#msg.good{border-color:#2e8b3e;background:#eaf6e4}
+#controls{position:sticky;bottom:0;background:var(--bg);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #d9d3bb;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.info{margin:0 8px 8px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e3ddc6;padding:5px;text-align:left}
+details{background:var(--card);border:1px solid #d9d3bb;border-radius:12px;margin-bottom:8px;padding:0 12px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+input[type=range]{width:100%;height:44px;accent-color:var(--leaf)}
+input[type=checkbox]{width:24px;height:24px;vertical-align:middle;margin-right:8px}
+.opt{display:block;width:100%;margin-top:8px;text-align:left;background:#e4ead2;font-weight:600}
+.opt.right{background:#9fdc8c}.opt.wrong{background:#f4ac9c}
+.badge{text-align:center;border:2px dashed #bbb39a;border-radius:12px;padding:8px;font-size:13px;opacity:.55}
+.badge.got{opacity:1;border:2px solid var(--rice);background:#fff3d4}.badge b{display:block;font-size:28px}
+dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,500px);max-height:88dvh;overflow:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0b1f0899}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:20px;padding:8px 16px;font-weight:700;z-index:9;width:max-content;max-width:92vw;text-align:center;pointer-events:none}
+.sway{transform-box:fill-box;transform-origin:bottom;animation:sway 3s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+#water,#tubewater,#ripple{transition:y .7s,height .7s,transform .7s,opacity .7s}
+.wave{animation:wave 3s linear infinite}@keyframes wave{to{transform:translateX(-40px)}}
+.drop{animation:fall .7s linear infinite}@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(40px)}}
+.flow{stroke-dasharray:10 8;animation:flow .5s linear infinite}@keyframes flow{to{stroke-dashoffset:-18}}
+.blink{animation:blink .8s steps(2) infinite}@keyframes blink{50%{opacity:.25}}
+.confetti{position:fixed;top:-20px;font-size:24px;animation:rain 2.6s ease-in forwards;pointer-events:none;z-index:9}
+@keyframes rain{to{transform:translateY(105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <button id="homeBtn" aria-label="Home">🏠</button>
+  <h1>Ang Unang Ani ni Lina</h1>
+  <button id="langBtn" aria-label="Change language">EN</button>
+  <button id="musicBtn">🎵</button>
+  <button id="soundBtn" aria-label="Sound on or off">🔊</button>
+</header>
+<main id="main"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+
+/* ---------- Saved progress (stays on this device) ---------- */
+const KEY='awdLina.v2';
+const fresh=()=>({lang:'fil',sound:true,music:true,done:{},badges:{},best:0,quizBest:0,installed:false,seasons:{},game:null});
+let save=fresh();
+try{save=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const L=(fil,en)=>save.lang==='fil'?fil:en;
+const T=pair=>L(pair[0],pair[1]);
+
+/* ---------- Sound (made in the browser, no audio files) ---------- */
+let audio;
+function sfx(kind){
+  if(!save.sound)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    const notes={good:[523,784],bad:[220,165],water:[330,392,440,494],tap:[440],win:[523,659,784,1047],alert:[660,660]}[kind]||[440];
+    notes.forEach((f,i)=>{
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;
+      o.frequency.value=f;o.type=kind==='bad'?'sawtooth':'sine';
+      g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+      o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.2);
+    });
+  }catch(e){}
+}
+/* ---------- Background music: an original looping tune, made in the browser ---------- */
+const MELODY=[72,0,76,79,81,0,79,76, 74,76,79,0,76,74,72,0, 69,0,72,74,76,0,79,81, 79,76,74,76,72,0,0,0];
+const BASS=[48,55,45,52,41,48,43,50];
+let musicTimer=null,musicBus,beat=0,nextNote=0;
+function note(midi,time,length,volume,type){
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(volume,time+.02);g.gain.exponentialRampToValueAtTime(.0001,time+length);
+  o.connect(g);g.connect(musicBus);o.start(time);o.stop(time+length+.02);
+}
+function playAhead(){
+  while(nextNote<audio.currentTime+.6){
+    const i=beat%MELODY.length;
+    if(MELODY[i])note(MELODY[i],nextNote,.3,.035,'triangle');
+    if(i%4===0)note(BASS[i/4],nextNote,.9,.045,'sine');
+    beat++;nextNote+=.27;
+  }
+}
+function updateMusic(){
+  const on=save.sound&&save.music&&!document.hidden&&(musicTimer!==null||navigator.userActivation?.hasBeenActive!==false);
+  $('musicBtn').style.opacity=on?1:.45;
+  $('musicBtn').setAttribute('aria-pressed',save.music);
+  $('musicBtn').setAttribute('aria-label',L('Musika: buksan o patayin','Music on or off'));
+  if(on&&!musicTimer){
+    try{
+      audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+      audio.resume();
+      musicBus=audio.createGain();musicBus.connect(audio.destination);
+      nextNote=audio.currentTime+.05;playAhead();musicTimer=setInterval(playAhead,200);
+    }catch(e){}
+  }else if(!on&&musicTimer){clearInterval(musicTimer);musicTimer=null;musicBus.disconnect()}
+}
+let toastTimer;
+function toast(text){const t=$('toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2600)}
+function award(id){if(!save.badges[id]){save.badges[id]=true;store();toast('🏅 '+T(BADGES[id][1]));sfx('win')}}
+function mark(id){save.done[id]=true;store()}
+
+/* ---------- Content ---------- */
+const BADGES={
+  install:['🛠️',['Tamang Pagkakabit','Well Installer']],
+  harvest:['🌾',['Unang Ani','First Harvest']],
+  gold:['🥇',['Gintong Ani (90%+)','Golden Harvest (90%+)']],
+  saver:['💧',['Walang Sayang na Tubig','No Wasted Water']],
+  tube:['👀',['Bantay-Tubo','Tube Watcher']],
+  flower:['🌸',['Iwas Tulyapis','Protected Flowering']],
+  abono:['🌱',['Tamang Abono','Right Fertilizer Timing']],
+  seasons:['🌦️',['Tag-araw at Tag-ulan','Both Seasons']],
+  quiz:['🎓',['Dalubhasa sa AWD (80%+)','AWD Expert (80%+)']]
+};
+/* Story lines from the original game, now with English */
+const STORY={
+  20:['Kabanata 1: Ipinagkatiwala ni Tatay kay Lina ang palayan. “Anak, silipin mo muna ang tubo bago ka magpatubig.” Ika-20 araw na mula lipat-tanim.',
+      'Chapter 1: Father trusts Lina with the rice field. “Check the tube before you irrigate.” It is day 20 after transplanting.'],
+  26:['Si Mang Tonyo sa duluhan ng patubigan: “Lina, sana may umabot pang tubig sa amin.” Magpatubig lang kapag walang tubig sa tubo.',
+      'Mang Tonyo, at the tail end of the canal: “Lina, I hope some water still reaches us.” Irrigate only when the tube has no water.'],
+  34:['Kabanata 2: Bukas mag-aabono. “Magpatubig ka ng 5 cm ngayon,” bilin ni Tatay.',
+      'Chapter 2: Fertilizer goes in tomorrow. “Fill the field to 5 cm today,” says Father.'],
+  35:['Araw ng abono! Pindutin ang Abono, at panatilihing 3–5 cm ang tubig sa loob ng 7 araw. Kung mababa sa 3 cm, magpatubig muna.',
+      'Fertilizer day! Keep 3–5 cm of water for 7 days. If it is below 3 cm, irrigate first, then press Fertilize.'],
+  55:['Kabanata 3: Namumulaklak na ang palay! Huwag hayaang kulangin sa 3 cm hanggang ika-70 araw, para iwas tulyapis.',
+      'Chapter 3: The rice is flowering! Do not let the water fall below 3 cm until day 70, to avoid empty grains.'],
+  71:['Tapos ang pamumulaklak. Balik sa AWD si Lina.','Flowering is over. Lina goes back to AWD.'],
+  86:['Malagkit ang lupa ninyo: huling araw na ng patubig ngayon (2 linggo bago anihin).','Your soil is clayey: today is the last day to irrigate (2 weeks before harvest).'],
+  93:['Kabanata 4: Buhaghag ang lupa nila, kaya ito na ang huling araw na puwedeng magpatubig.','Chapter 4: The soil is sandy, so today is the last day you may irrigate.']
+};
+const STAGES=[
+  [20,['Pagbawi','Recovery']],[25,['Pagsusuwi','Tillering']],[40,['Pagbubuntis','Panicle / Booting']],
+  [55,['Pamumulaklak','Flowering']],[71,['Pagpupuno ng butil','Grain filling']],[86,['Pagkahinog','Ripening']]
+];
+const WEATHER={hot:['🔥','Matinding init','Very hot'],sun:['☀️','Maaraw','Sunny'],cloud:['☁️','Maulap','Cloudy'],rain:['🌦️','Ambon / ulan','Light rain'],storm:['⛈️','Malakas na ulan','Heavy rain']};
+const ODDS={dry:{hot:.25,sun:.5,cloud:.18,rain:.06,storm:.01},wet:{hot:.04,sun:.24,cloud:.32,rain:.28,storm:.12}};
+const EVAP={hot:1.3,sun:1,cloud:.7,rain:.5,storm:.4},RAIN={hot:0,sun:0,cloud:0,rain:2,storm:6};
+const SOIL={sandy:{ponded:1.6,below:2.2,last:93,name:['Buhaghag (mabuhangin)','Sandy']},clay:{ponded:1,below:1.6,last:86,name:['Malagkit (clay)','Clayey']}};
+
+const GUIDE=[
+ [['1. Ano ang AWD?','1. What is AWD?'],['Salitang pagpapatubig at pagpapatuyo. Hindi kailangang laging may nakalubog na tubig. Nakakatipid ng tubig at gastos sa pagbomba, at maaaring hindi bumaba ang ani kung tama ang pagsunod.','Alternate Wetting and Drying: the field does not need to stay flooded all the time. It saves water and pumping cost, and yield can be kept when done correctly.']],
+ [['2. Ihanda ang observation well','2. Prepare the observation well'],['PVC na mga 10 cm ang luwang o kawayang walang buko, 25 cm ang haba. Butasan ng 3–5 mm ang paligid, 5 cm ang pagitan.','Use a PVC pipe about 10 cm wide, or a node-free bamboo, 25 cm long. Drill 3–5 mm holes around it, 5 cm apart.']],
+ [['3. Ikabit sa bukid','3. Install it'],['Pumili ng bahaging kumakatawan sa bukid (isa sa medyo mataas), 0.5 m o 1 m mula sa pilapil. Ibaon nang tuwid hanggang 5 cm na lang ang nakalitaw. Alisin ang putik sa loob.','Choose a representative spot (one of the higher parts), 0.5 m or 1 m from the bund. Push it in upright until 5 cm stays above the soil. Remove the mud inside.']],
+ [['4. Kailan magsisimula','4. When to start'],['Sa gabay ng PhilRice: 21–30 araw matapos lipat-tanim o sabog-tanim, kapag kontrolado na ang damo. Bago iyon, panatilihin ang mababaw na tubig.','PhilRice guidance: 21–30 days after transplanting or direct seeding, once weeds are controlled. Before that, keep shallow water. (Some guides, such as IRRI-based ones, start earlier.)']],
+ [['5. Basahin ang tubo','5. Read the tube'],['Silipin nang madalas. Kapag bumaba ang tubig nang mga 15 cm sa ilalim ng lupa (wala nang tubig na makita sa tubo), magpatubig hanggang mga 5 cm.','Check often. When water is about 15 cm below the soil (none visible in the tube), irrigate to about 5 cm.']],
+ [['6. Pag-aabono','6. Fertilizer'],['Magpatubig ng 3–5 cm isang araw bago mag-abono. Itigil muna ang AWD habang naglalagay ng abono.','Irrigate to 3–5 cm one day before fertilizing. Pause AWD around fertilizer application.']],
+ [['7. Pamumulaklak','7. Flowering'],['Panatilihing may tubig mula bandang isang linggo bago hanggang isang linggo matapos mamulaklak. Ayon sa PhilRice, 5–7 cm sa pamumulaklak. Ang kakulangan sa tubig ay nagdudulot ng tulyapis.','Keep the field flooded from about one week before to one week after flowering. PhilRice advises 5–7 cm at flowering. Water shortage causes empty grains.']],
+ [['8. Bago anihin','8. Before harvest'],['Itigil ang patubig: mga 1 linggo bago anihin sa buhaghag na lupa, 2 linggo sa malagkit na lupa.','Stop irrigating about 1 week before harvest on sandy soil, 2 weeks on clayey soil.']],
+ [['Mahalagang paalala','Important'],['Ang mga araw at bilis ng pagbaba ng tubig sa laro ay pinasimple. Nag-iiba ito ayon sa barayti, lupa at panahon. Sumangguni sa agricultural technician, PhilRice o sa inyong patubigan (NIA/IA). Mag-ingat ang may maalat na lupa o hindi tiyak ang dating ng tubig.','The days and water-drop rates here are simplified. They vary with variety, soil and weather. Ask your agricultural technician, PhilRice, or irrigation association. Take extra care on saline soils or where water supply is unreliable.']]
+];
+const TUTORIAL=[
+ ['🌾',['Ikaw si Lina. Alagaan ang palay mula ika-20 araw hanggang anihan sa ika-100 araw.','You are Lina. Care for the rice from day 20 to harvest on day 100.']],
+ ['🛠️',['Una, ikabit nang tama ang observation well. Ito ang “mata” mo sa tubig sa ilalim ng lupa.','First, install the observation well. It lets you see the water under the soil.']],
+ ['👀',['Bawat araw, silipin ang tubo at ang taya ng panahon bago magpasya.','Every day, read the tube and the weather forecast before you decide.']],
+ ['💧',['Sa AWD: magpatubig kapag umabot sa 15 cm sa ilalim ng lupa. Huwag bago iyon.','In AWD: irrigate when the water reaches 15 cm below the soil, not before.']],
+ ['🌸',['Pero sa abono at pamumulaklak, huwag pababain ang tubig sa 3 cm.','But around fertilizer and flowering, do not let water fall below 3 cm.']],
+ ['▶️',['Pindutin ang “Susunod na araw” o “Awto”. Titigil ang laro kapag may kailangang pagpasyahan.','Press “Next day” or “Auto”. The game pauses when you need to decide.']]
+];
+/* [question, [options], correct index, reason] */
+const QUIZ=[
+ [['Kailan karaniwang magpapatubig sa panahon ng ligtas na AWD?','During safe AWD, when do you usually irrigate?'],[['Kapag 15 cm na sa ilalim ng lupa ang tubig','When water is 15 cm below the soil'],['Araw-araw kahit may tubig pa','Every day, even if water remains'],['Kapag nagbitak nang malalim ang lupa','When the soil has deep cracks']],0,['Ang 15 cm ang ligtas na hangganan.','15 cm is the safe threshold.']],
+ [['Gaano karaming tubig ang ibabalik pagkatapos?','How deep do you re-flood?'],[['Mga 5 cm sa ibabaw ng lupa','About 5 cm above the soil'],['Mga 20 cm sa ibabaw ng lupa','About 20 cm above the soil'],['Basta mabasa lang ang ibabaw','Just wet the surface']],0,['Sapat na ang mga 5 cm.','About 5 cm is enough.']],
+ [['Aling yugto ang hindi dapat kulangin sa tubig?','Which stage must not run short of water?'],[['Pamumulaklak','Flowering'],['Isang linggo bago anihin','One week before harvest'],['Walang anumang yugto','No stage']],0,['Tulyapis ang bunga ng kakulangan sa pamumulaklak.','Shortage at flowering causes empty grains.']],
+ [['Gaano kalayo sa pilapil ikakabit ang tubo?','How far from the bund should the tube be?'],[['0.5 o 1 metro','0.5 or 1 metre'],['Dikit sa pilapil','Touching the bund'],['Sa loob ng kanal','Inside the canal']],0,['Madaling basahin at kumakatawan sa bukid.','Easy to read and represents the field.']],
+ [['Bakit binubutasan ang tubo?','Why does the tube have holes?'],[['Para pumasok ang tubig mula sa lupa','So water from the soil can get in'],['Para gumaan ang tubo','To make it lighter'],['Para lumabas ang abono','To release fertilizer']],0,['Ipinapakita nito ang lebel ng tubig sa lupa.','It shows the water level in the soil.']],
+ [['Ano ang gagawin bago mag-abono?','What do you do before fertilizing?'],[['Magpatubig ng 3–5 cm','Irrigate to 3–5 cm'],['Patuyuin hanggang magbitak','Dry until the soil cracks'],['Magpatubig ng 15 cm','Flood to 15 cm']],0,['Isang araw bago mag-abono.','One day before applying.']],
+ [['Kailan ititigil ang patubig sa malagkit na lupa?','When do you stop irrigating on clayey soil?'],[['Mga 2 linggo bago anihin','About 2 weeks before harvest'],['Sa araw ng anihan','On harvest day'],['Sa pamumulaklak','At flowering']],0,['Mas matagal matuyo ang malagkit na lupa.','Clay dries more slowly.']],
+ [['Umulan at puno na ang tubo. Ano ang tama?','It rained and the tube is full. What is right?'],[['Huwag munang magpatubig','Do not irrigate yet'],['Magpatubig pa rin ayon sa iskedyul','Irrigate anyway, on schedule'],['Alisin ang tubo','Remove the tube']],0,['Ang tubo ang batayan, hindi ang kalendaryo.','Follow the tube, not the calendar.']],
+ [['Kailan ligtas simulan ang AWD (PhilRice)?','When is it safe to start AWD (PhilRice)?'],[['21–30 araw matapos itanim, kontrolado ang damo','21–30 days after planting, weeds controlled'],['Sa mismong araw ng tanim','On planting day'],['Pagkatapos mamulaklak lang','Only after flowering']],0,['Kailangan munang makontrol ang damo.','Weeds must be under control first.']]
+];
+
+/* ---------- Screens ---------- */
+let screen='home',timer=null,G=save.game;
+const CHECKPOINTS={30:0,50:2,65:7,82:6};
+function go(name){stopAuto();if($('dlg').open)$('dlg').close();screen=name;render();scrollTo(0,0)}
+function render(){
+  document.documentElement.lang=save.lang;
+  $('langBtn').textContent=save.lang==='fil'?'EN':'FIL';
+  $('soundBtn').textContent=save.sound?'🔊':'🔇';
+  ({home,tutorial,install,farm,demo,guide,quiz,progress}[screen])();
+}
+const PARTS=['tutorial','install','demo','guide','quiz','season'];
+const learned=()=>Math.round(PARTS.filter(p=>save.done[p]).length/PARTS.length*100);
+let pick={season:'dry',soil:'sandy'};
+
+function home(){
+  const chip=(group,val,text)=>`<button class="soft" data-g="${group}" data-v="${val}" aria-pressed="${pick[group]===val}">${text}</button>`;
+  const going=G&&G.d<100;
+  $('main').innerHTML=`<div class="pad">
+  <div class="card">${scene({w:4,d:62,p:100,weather:'sun'},true)}
+    <p><b>${L('Matutong magpatubig nang tama gamit ang AWD.','Learn to irrigate rice the right way with AWD.')}</b></p>
+    <div class="bar" role="progressbar" aria-valuenow="${learned()}" aria-valuemin="0" aria-valuemax="100"><i style="width:${learned()}%"></i></div>
+    <small>${L('Natutunan','Learning progress')}: ${learned()}% · ${L('Pinakamataas na ani','Best harvest')}: ${save.best}%</small></div>
+  <div class="card"><h3>${L('Piliin ang panahon','Choose the season')}</h3><div class="chips">${chip('season','dry','☀️ '+L('Tag-araw','Dry season'))}${chip('season','wet','🌧️ '+L('Tag-ulan','Wet season'))}</div>
+    <h3 style="margin-top:10px">${L('Piliin ang lupa','Choose the soil')}</h3><div class="chips">${chip('soil','sandy',T(SOIL.sandy.name))}${chip('soil','clay',T(SOIL.clay.name))}</div>
+    ${going?`<button class="gold full" id="cont">▶ ${L('Ituloy ang laro (Araw ','Continue (Day ')+G.d})</button>`:''}
+    <button class="${going?'soft':'gold'} full" id="new">🌱 ${L('Bagong taniman','New season')}</button></div>
+  <div class="grid2">${[['tutorial','📘',L('Paano maglaro','Tutorial')],['demo','🧪',L('Subukan ang tubo','Tube demo')],['guide','📋',L('Gabay sa AWD','AWD guide')],['quiz','❓',L('Pagsusulit','Quiz')],['install','🛠️',L('Magkabit ng tubo','Install a well')],['progress','🏅',L('Mga gantimpala','Badges')]]
+    .map(([s,i,t])=>`<button data-s="${s}">${i} ${t}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pick[b.dataset.g]=b.dataset.v;sfx('tap');home()});
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
+  if(going)$('cont').onclick=()=>go('farm');
+  $('new').onclick=()=>{
+    if(going&&!confirm(L('Burahin ang kasalukuyang taniman at magsimula muli?','Discard the current season and start again?')))return;
+    newGame();go(save.installed?'farm':'install');
+  };
+}
+
+let tStep=0;
+function tutorial(){
+  const [icon,text]=TUTORIAL[tStep],last=tStep===TUTORIAL.length-1;
+  $('main').innerHTML=`<div class="pad"><div class="card" style="text-align:center"><div style="font-size:64px">${icon}</div><h2>${L('Hakbang','Step')} ${tStep+1}/${TUTORIAL.length}</h2><p style="font-size:19px;min-height:90px">${T(text)}</p></div>
+  <div class="grid2"><button class="soft" id="prev" ${tStep?'':'disabled'}>◀ ${L('Bumalik','Back')}</button><button class="gold" id="next">${last?L('Tapos na ✓','Done ✓'):L('Susunod ▶','Next ▶')}</button></div></div>`;
+  $('prev').onclick=()=>{tStep--;tutorial()};
+  $('next').onclick=()=>{if(last){mark('tutorial');tStep=0;go('home')}else{tStep++;tutorial()}};
+}
+
+/* Observation-well drawing, shared by the field and the installation activity */
+function tubeArt(labels){
+  let s='<path fill="#e8690c" d="M182 50H341V360Q261 374 182 360Z"/><ellipse cx="261" cy="50" rx="79" ry="10" fill="#4b4b4d"/>';
+  for(const y of[112,172,232,292])[193,225,261,297,329].forEach((x,i)=>s+=`<circle cx="${x}" cy="${y+[0,4,6,4,0][i]}" r="6" fill="#1b7fc4" opacity=".8"/>`);
+  if(labels)s+='<g font-size="30" font-weight="800" fill="#111" stroke="#fff" stroke-width="5" paint-order="stroke"><text x="152" y="183">1</text><text x="152" y="243">2</text><text x="152" y="303">3</text></g>';
+  return s;
+}
+
+function install(){
+  let depth=0;
+  $('main').innerHTML=`<div class="pad"><div class="card"><h2>${L('Ikaw ang mag-install ng observation well','Install the observation well')}</h2>
+  <label>${L('Layo mula pilapil','Distance from the bund')}: <b id="o1"></b> m<input id="dist" type="range" min="0.5" max="5" step="0.5" value="3"></label>
+  <label>${L('Araw matapos ang lipat-tanim','Days after transplanting')}: <b id="o2"></b><input id="day" type="range" min="1" max="30" value="1"></label>
+  <svg viewBox="55 25 510 410" role="img" aria-label="${L('Pagbabaon ng observation well','Pushing the observation well into the soil')}" style="border-radius:10px;max-height:46vh"><rect x="55" y="25" width="510" height="410" fill="#e8f4fb"/>
+  <g id="tw" style="transition:transform .4s">${tubeArt(false)}</g>
+  <rect x="55" y="180" width="510" height="255" fill="#6e3a1d" opacity=".68"/><path d="M342 103H393V179H342" fill="none" stroke="#c63438" stroke-width="8"/>
+  <g font-weight="800" font-size="24" fill="#111"><text x="408" y="149">5 cm</text><text x="372" y="212" font-size="19" fill="#fff">${L('Lebel ng lupa','Soil level')}</text><g fill="#fff" stroke="#111" stroke-width="4" paint-order="stroke"><text x="152" y="183">1</text><text x="152" y="243">2</text><text x="152" y="303">3</text></g></g></svg>
+  <p style="text-align:center"><b>${L('Butas na nakabaon','Rows of holes buried')}: <span id="bn">0</span></b></p>
+  <div class="grid2"><button id="dn">🔄 ${L('Ikot at idiin ⬇','Twist and push ⬇')}</button><button id="up">${L('Iangat ⬆','Lift ⬆')}</button></div>
+  <button id="la" class="red full">${L('Tama na ang lalim','Depth is right')}</button><p id="lm" aria-live="polite"></p>
+  <label><input type="checkbox" id="mud">${L('Inalis ang putik sa loob','Removed the mud inside')}</label>
+  <button id="ck" class="full">${L('Suriin ang pagkakabit','Check installation')}</button><p id="res" aria-live="polite"></p><button id="ok" class="gold full" hidden>${L('Simulan ang pagsasaka','Start farming')}</button></div></div>`;
+  const show=()=>{$('o1').textContent=$('dist').value;$('o2').textContent=$('day').value;$('bn').textContent=depth;$('tw').style.transform=`translateY(${(depth-3)*60}px)`;$('lm').textContent='';$('ok').hidden=true};
+  $('dist').oninput=$('day').oninput=$('mud').onchange=show;
+  $('dn').onclick=()=>{depth=Math.min(4,depth+1);sfx('tap');show()};
+  $('up').onclick=()=>{depth=Math.max(0,depth-1);sfx('tap');show()};
+  $('la').onclick=()=>$('lm').textContent=depth===3?L('✅ Tama! Tatlong butas ang nakabaon.','✅ Correct! Three rows are buried.'):L('❌ Dapat tatlong hanay ng butas ang nakabaon.','❌ Three rows of holes should be buried.');
+  $('ck').onclick=()=>{
+    const d=+$('dist').value,a=+$('day').value;
+    const checks=[[d===0.5||d===1,L('Layo: 0.5 m o 1 m mula sa pilapil','Distance: 0.5 m or 1 m from the bund')],[a>=7&&a<=14,L('Araw: 1–2 linggo matapos lipat-tanim','Timing: 1–2 weeks after transplanting')],[depth===3,L('Lalim: 3 butas ang nakabaon','Depth: 3 rows buried')],[$('mud').checked,L('Alisin ang putik','Remove the mud')]];
+    const all=checks.every(c=>c[0]);
+    $('res').innerText=(all?L('👍 TAMA!','👍 CORRECT!'):L('❌ HINDI PA TAMA','❌ NOT YET'))+'\n'+checks.map(c=>(c[0]?'✅ ':'❌ ')+c[1]).join('\n');
+    $('ok').hidden=!all;sfx(all?'good':'bad');
+    if(all){save.installed=true;mark('install');award('install')}
+  };
+  $('ok').onclick=()=>{if(!G||G.d>=100)newGame();go('farm')};
+  show();
+}
+
+/* ---------- Field picture ---------- */
+const level=w=>250-w*(w>0?4.4:4);
+function plants(d,p,dry){
+  const g=(d-20)/80,H=22+Math.min(1,(d-20)/50)*120,N=2+Math.min(7,(d-20)/6|0),
+        leaf=d>=86?'#a59a3a':p<60||dry?'#a8a032':p<80?'#7d9a30':'#3f8a2c';
+  return[120,170,220,275].map((x,j)=>{
+    let o=`<g class="sway" style="animation-delay:-${j}s"><path d="M${x} 250l-8 14M${x} 250v${10+g*22}M${x} 250l8 14" stroke="#f4eee6" stroke-width="2.5"/>`;
+    for(let i=0;i<N;i++){const q=i%2?1:-1,h=H*(.55+.45*((i*3)%N)/N),r=5+i*2;
+      o+=`<path d="M${x} 250Q${x+q*3} ${250-h*.7} ${x+q*r} ${250-h}q${q*9} ${dry?4:-2} ${q*13} ${h*(dry?.35:.14)}" fill="none" stroke="${leaf}" stroke-width="3.5" stroke-linecap="round"/>`}
+    if(d>=55)for(const q of[-1,0,1]){const tx=x+q*11,ty=250-H-8+Math.abs(q)*10;
+      o+=`<path d="M${x} 250Q${x} ${ty} ${tx} ${ty}q${q*8+6} 0 ${q*10+9} ${d>=71?16:5}" fill="none" stroke="${d>=86?'#e3a92c':'#b9cf7a'}" stroke-width="${d>=71?6:3}" stroke-dasharray="6 2"/>`}
+    return o+'</g>';
+  }).join('');
+}
+function scene(s,preview,flowing){
+  const {w,d,p,weather}=s,rain=RAIN[weather]>0,grey=rain||weather==='cloud',y=level(w),dry=w<=-15&&d<86;
+  let drops='';
+  if(rain)for(let i=0;i<(weather==='storm'?40:18);i++)drops+=`<path class="drop" style="animation-delay:-${(i%7)/10}s" d="M${(i*53)%400} ${40+(i*37)%180}l-4 12" stroke="#4d8fd0" stroke-width="2"/>`;
+  const cracks=w<=-8?'<path d="M60 251l8 14-6 12M145 251l-7 12 9 9M250 251l6 16-8 10M320 251l-5 11" fill="none" stroke="#2f1508" stroke-width="2"/>':'';
+  const wave=w>0?`<g id="ripple" transform="translate(0 ${y})"><path class="wave" d="M0 0${' q10 -3 20 0 t20 0'.repeat(11)}" fill="none" stroke="#d9f1ff" stroke-width="2"/></g>`:'';
+  return `<svg viewBox="0 0 400 345" role="img" aria-label="${L('Palayan: si Lina, mga palay, kanal at observation well','Rice field: Lina, rice plants, canal and observation well')}. ${L('Tubig','Water')} ${Math.round(w)} cm">
+  <rect width="400" height="250" fill="${grey?'#b9c8d2':'#bfe6fb'}"/>
+  ${grey?'<g fill="#8fa1ae"><ellipse cx="95" cy="45" rx="55" ry="18"/><ellipse cx="130" cy="34" rx="35" ry="20"/><ellipse cx="300" cy="52" rx="60" ry="17"/></g>':`<circle cx="345" cy="45" r="${weather==='hot'?30:23}" fill="#ffd23f"/><ellipse cx="90" cy="48" rx="38" ry="11" fill="#fff"/>`}
+  <path d="M0 190L75 110 135 175 215 95 330 190 400 140V250H0z" fill="#7fa98a"/><path d="M0 215Q110 180 220 210T400 205V250H0z" fill="#8dbb58"/>
+  <path d="M0 226h400v24H0z" fill="#a5cc6a"/><path d="M12 226v-18l20-14 20 14v18z" fill="#9b6a3c"/><path d="M8 210l24-19 24 19" stroke="#6b3f1f" stroke-width="5" fill="none"/>
+  <rect y="250" width="400" height="95" fill="${w<=-8?'#8a5230':'#6e3a1d'}"/><rect y="300" width="400" height="45" fill="#562a16"/>${cracks}
+  <rect id="water" y="${Math.min(y,250)}" width="400" height="${Math.max(0,250-y)}" fill="#3f8fd8" opacity=".55"/>${wave}
+  <path d="M0 250l34-12 14 12z" fill="#7a4a26"/><rect x="0" y="240" width="20" height="14" fill="#3f8fd8"/>
+  ${flowing?'<path class="flow" d="M2 244Q40 232 62 250H390" fill="none" stroke="#bfe6ff" stroke-width="6"/>':''}
+  <g id="lina"><path d="M60 250l5-28M78 250l-5-28" stroke="#2f4a6d" stroke-width="7"/><path d="M59 224q2-30 10-30t12 30z" fill="#c8442f"/><path d="M76 204l18 14" stroke="#b97a4e" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="186" r="10" fill="#b97a4e"/><path d="M50 182Q69 158 90 182z" fill="#d9b45a"/></g>
+  <g>${plants(d,p,dry)}</g>
+  <g transform="translate(267.65 187) scale(.35)">${tubeArt(true)}</g>
+  <rect id="tubewater" x="331" y="${y}" width="56" height="${Math.max(0,313-y)}" fill="#4aa8e0" opacity=".6"/>
+  <path d="M325 250H395" stroke="#c63438" stroke-width="2"/><path d="M325 310H395" stroke="#c63438" stroke-width="2" stroke-dasharray="5 3"/>
+  ${preview?'':`<g font-weight="800" text-anchor="middle"><rect x="322" y="176" width="74" height="24" rx="6" fill="#fff"/><text x="359" y="193" font-size="15" fill="#23420f">${w>0?'+':''}${Math.round(w)} cm</text><text x="359" y="325" font-size="11" fill="#fff">−15 cm</text>
+  ${dry?`<g class="blink"><text x="300" y="166" font-size="18" fill="#b00">${L('BABALA!','WARNING!')}</text><rect x="120" y="312" width="175" height="28" rx="6" fill="#c9390c"/><text x="207" y="332" font-size="19" fill="#fff">${L('MAGPATUBIG','IRRIGATE')}</text></g>`:''}</g>`}
+  ${drops}</svg>`;
+}
+
+/* ---------- Farm simulation ---------- */
+function roll(season){let r=Math.random();for(const[k,v]of Object.entries(ODDS[season]))if((r-=v)<0)return k;return'sun'}
+function newGame(){
+  G=save.game={season:pick.season,soil:pick.soil,d:20,w:2,p:100,n:0,used:0,points:0,fed:false,waste:0,dry:0,flowerShort:0,
+    weather:'sun',next:roll(pick.season),hist:[2],mistakes:{},msg:null,tone:'',asked:{},over:false};
+  G.msg=STORY[20];store();
+}
+const inFlood=d=>(d>=35&&d<=41)||(d>=55&&d<=70);
+const needsWater=()=>{const{d,w,soil}=G;if(d>SOIL[soil].last)return false;return (d===34||inFlood(d))?w<(d===34?4:3):w<=-15};
+function tell(msg,tone){G.msg=msg;G.tone=tone||''}
+function lose(x,msg,key){G.p=Math.max(0,G.p-x);G.mistakes[key]=(G.mistakes[key]||0)+1;tell([msg[0]+' (−'+x+'%)',msg[1]+' (−'+x+'%)'],'bad');sfx('bad')}
+function stopAuto(){clearInterval(timer);timer=null}
+
+function nextDay(){
+  if(!G||G.over||$('dlg').open)return;
+  tell(['Lumipas ang isang araw. Silipin ang tubo.','A day has passed. Check the tube.']);
+  /* 1. What was left undone today costs the crop */
+  if(G.d===35&&!G.fed)lose(10,['Nakaligtaan ni Lina ang abono.','Lina missed the fertilizer.'],'abono');
+  if(needsWater()&&G.d!==34){
+    if(inFlood(G.d)){const fl=G.d>=55;if(fl)G.flowerShort++;lose(fl?4:2,['Kulang ang tubig ng palay!','The rice is short of water!'],fl?'flower':'fert')}
+    else{G.dry++;lose(3,['Lampas na sa 15 cm ang tuyo. Na-stress ang palay.','The water stayed at 15 cm or lower. The rice is stressed.'],'dry')}
+  }
+  /* 2. New day: weather, then water balance */
+  G.d++;G.weather=G.next;G.next=roll(G.season);
+  const soil=SOIL[G.soil],loss=(G.w>0?soil.ponded:soil.below)*EVAP[G.weather];
+  G.w=Math.max(-18,Math.min(7,Math.round((G.w-loss+RAIN[G.weather])*10)/10));
+  G.hist.push(G.w);
+  if(STORY[G.d]&&(G.d!==86||G.soil==='clay')&&(G.d!==93||G.soil==='sandy')){tell(STORY[G.d],G.tone);stopAuto()}
+  else if(needsWater()){tell(inFlood(G.d)?['Mababa na sa 3 cm ang tubig. Kailangang magpatubig.','Water is below 3 cm. Irrigate now.']:['Umabot na sa −15 cm ang tubig. Oras nang magpatubig!','The water has reached −15 cm. Time to irrigate!'],'bad');sfx('alert');stopAuto()}
+  if(G.d>=100)return finish();
+  store();farm();
+  if(G.d in CHECKPOINTS&&!G.asked[G.d]){stopAuto();G.asked[G.d]=true;checkpoint(CHECKPOINTS[G.d]);farm()}
+}
+function irrigate(){
+  if(!G||G.over)return;stopAuto();
+  if(G.w>=5){tell(['Puno na: 5 cm na ang tubig.','The field is already at 5 cm.']);return farm()}
+  const last=SOIL[G.soil].last,need=needsWater();
+  G.used+=G.w>=0?5-G.w:5+Math.min(15,-G.w)*.3;G.n++;
+  if(G.d>last){lose(8,['Lampas na sa huling patubig.','It is past the last irrigation date.'],'late')}
+  else if(!need){G.waste++;lose(4,['Sayang, may tubig pa sa tubo.','Wasted water: the tube had not reached −15 cm.'],'waste')}
+  else{G.points+=10;tell(['Tama! Nagpatubig si Lina hanggang 5 cm.','Correct! Lina irrigated up to 5 cm.'],'good');sfx('water');toast('👍')}
+  G.w=5;G.hist[G.hist.length-1]=5;store();farm(true);
+}
+function fertilize(){
+  if(!G||G.over)return;stopAuto();
+  if(G.fed){tell(['Nakapag-abono na si Lina.','Lina has already fertilized.']);return farm()}
+  if(G.d!==35){lose(3,['Hindi pa araw ng abono.','It is not fertilizer day.'],'abono')}
+  else if(G.w<3){tell(['Kulang pa ang tubig. Magpatubig muna bago mag-abono.','Not enough water yet. Irrigate first, then fertilize.'],'bad');sfx('bad')}
+  else{G.fed=true;G.points+=15;tell(['Tama ang pag-abono ni Lina!','Lina fertilized correctly!'],'good');sfx('good');toast('👍')}
+  store();farm();
+}
+function toggleAuto(){
+  if(timer){stopAuto()}else{timer=setInterval(nextDay,1100)}
+  farm();
+}
+
+function chart(hist){
+  const X=i=>30+i*(360/80),Y=w=>40-w*5;
+  return `<svg viewBox="0 0 400 140" role="img" aria-label="${L('Tsart ng lebel ng tubig bawat araw','Chart of water level by day')}">
+  <path d="M30 40H390" stroke="#6e3a1d" stroke-width="2"/><path d="M30 115H390" stroke="#c9390c" stroke-dasharray="5 4"/>
+  <g font-size="11" fill="#1d3310"><text x="2" y="18">+5</text><text x="12" y="44">0</text><text x="0" y="119">−15</text><text x="30" y="137">${L('Araw','Day')} 20</text><text x="355" y="137">100</text></g>
+  <polyline fill="none" stroke="#1b7fc4" stroke-width="2.5" points="${hist.map((w,i)=>X(i)+','+Y(w)).join(' ')}"/></svg>`;
+}
+
+function farm(flowing){
+  if(screen!=='farm')return;
+  if(!G){return go('home')}
+  const stage=STAGES.filter(s=>G.d>=s[0]).length-1,f=WEATHER[G.next],n=WEATHER[G.weather];
+  const last=SOIL[G.soil].last;
+  const advice=G.d>last?L('Panahon ng pagpapatuyo. Huwag nang magpatubig.','Drainage period. Do not irrigate.'):inFlood(G.d)?L('Panatilihing hindi bababa sa 3 cm.','Keep at least 3 cm of water.'):G.d===34?L('Punuin sa 5 cm para sa abono bukas.','Fill to 5 cm for tomorrow’s fertilizer.'):L('AWD: magpatubig sa −15 cm.','AWD: irrigate at −15 cm.');
+  $('main').innerHTML=`
+  <div class="stats"><div>${L('Araw','Day')}<b>${G.d}</b></div><div>${L('Ani','Yield')}<b>${G.p}%</b></div><div>${L('Patubig','Irrigations')}<b>${G.n}</b></div><div>${L('Puntos','Points')}<b>${G.points}</b></div></div>
+  <div id="field">${scene(G,false,flowing)}</div>
+  <div id="msg" class="card ${G.tone}" aria-live="polite">${T(G.msg)}</div>
+  <div id="stages">${STAGES.map((s,i)=>`<span class="${i===stage?'on':''}">${T(s[1])}</span>`).join('')}</div>
+  <div class="info card"><b>${advice}</b><br>${L('Ngayon','Today')}: ${n[0]} ${L(n[1],n[2])} · ${L('Bukas (taya)','Tomorrow (forecast)')}: ${f[0]} ${L(f[1],f[2])}<br>
+  ${L('Lupa','Soil')}: ${T(SOIL[G.soil].name)} · ${G.season==='dry'?L('Tag-araw','Dry season'):L('Tag-ulan','Wet season')}<br>${L('Tubig na ipinasok','Water applied')}: ${Math.round(G.used)} cm (${L('tantiya ng laro','game estimate')})</div>
+  <div class="info card"><h3>${L('Talaan ng tubig','Water record')}</h3>${chart(G.hist)}</div>
+  <div id="controls">${G.over?`<button class="gold" id="report" style="grid-column:1/-1">📊 ${L('Tingnan ang resulta','See results')}</button>`:`
+    <button class="blue" id="ir">💧 ${L('Magpatubig','Irrigate')}</button><button id="ab">🌱 ${L('Abono','Fertilize')}</button>
+    <button class="gold" id="nx">⏭ ${L('Susunod na araw','Next day')}</button><button class="soft" id="go">${timer?'⏸ '+L('Ihinto','Pause'):'▶ '+L('Awto','Auto')}</button>`}</div>
+  <div class="pad"><button class="soft full" id="rs">↻ ${L('Ulitin ang taniman','Restart season')}</button></div>`;
+  $('rs').onclick=()=>{stopAuto();if(G.over||confirm(L('Ulitin mula sa simula?','Restart from the beginning?'))){pick={season:G.season,soil:G.soil};newGame();go('install')}};
+  if(G.over){$('report').onclick=report}else{$('ir').onclick=irrigate;$('ab').onclick=fertilize;$('nx').onclick=()=>{stopAuto();nextDay()};$('go').onclick=toggleAuto}
+}
+
+function finish(){
+  stopAuto();G.over=true;G.d=100;
+  G.msg=['Wakas: Anihan! '+G.p+'% ang ani sa '+G.n+' patubig.','Harvest time! '+G.p+'% yield with '+G.n+' irrigations.'];G.tone='good';
+  save.best=Math.max(save.best,G.p);save.seasons[G.season]=true;mark('season');
+  award('harvest');if(G.p>=90)award('gold');
+  if(!G.waste&&!G.mistakes.late&&G.p>=70)award('saver');
+  if(!G.dry&&G.p>=70)award('tube');if(!G.flowerShort)award('flower');if(G.fed)award('abono');
+  if(save.seasons.dry&&save.seasons.wet)award('seasons');
+  store();farm();sfx('win');
+  for(let i=0;i<24;i++){const c=document.createElement('span');c.className='confetti';c.textContent=G.p>=70?'🌾':'🌱';c.style.left=Math.random()*95+'vw';c.style.animationDelay=Math.random()+'s';document.body.append(c);setTimeout(()=>c.remove(),4000)}
+  report();
+}
+const LESSONS={
+  dry:['Silipin ang tubo araw-araw. Magpatubig agad pag umabot sa −15 cm.','Check the tube daily. Irrigate as soon as it reaches −15 cm.'],
+  waste:['Hintayin ang −15 cm bago magpatubig sa panahon ng AWD.','In the AWD period, wait for −15 cm before irrigating.'],
+  abono:['Magpatubig ng 3–5 cm bago mag-abono, at mag-abono sa takdang araw.','Have 3–5 cm of water before fertilizing, and fertilize on schedule.'],
+  fert:['Panatilihin ang tubig matapos mag-abono.','Keep water on the field after fertilizing.'],
+  flower:['Huwag pabayaang matuyo sa pamumulaklak.','Never let the field dry at flowering.'],
+  late:['Itigil ang patubig bago anihin ayon sa uri ng lupa.','Stop irrigating before harvest according to soil type.']
+};
+function modal(html){const d=$('dlg');d.innerHTML=html;if(!d.open)d.showModal()}
+function report(){
+  const q=G.p>=90?['“Ang galing mo, anak! May tubig pa para kay Mang Tonyo.”','“Well done, child! There is still water for Mang Tonyo.”']:G.p>=70?['“Maayos, anak. Mas gagaling ka sa susunod.”','“Good, child. You will do even better next time.”']:['“Ayos lang, anak. Subukan natin muli.”','“It is all right, child. Let us try again.”'];
+  const miss=Object.keys(G.mistakes);
+  modal(`<h2>🌾 ${L('Resulta ng anihan','Harvest report')}</h2><p style="font-size:34px;margin:0">${'⭐'.repeat(G.p>=90?3:G.p>=70?2:1)} <b>${G.p}%</b></p><p><i>${T(q)}</i></p>
+  <table><tr><td>${L('Bilang ng patubig','Irrigations')}</td><td>${G.n}</td></tr><tr><td>${L('Tubig na ipinasok (tantiya)','Water applied (estimate)')}</td><td>${Math.round(G.used)} cm</td></tr>
+  <tr><td>${L('Puntos','Points')}</td><td>${G.points}</td></tr></table>
+  <small>${L('Pinasimpleng tantiya ito ng laro, hindi sukat sa totoong bukid.','These are simplified game estimates, not field measurements.')}</small>
+  <h3 style="margin-top:10px">${L('Aral sa taniman na ito','What to learn from this season')}</h3><ul>${(miss.length?miss.map(k=>LESSONS[k]):[['Walang mali! Itala rin sa totoong bukid ang basa ng tubo at ang petsa ng patubig.','No mistakes! On a real farm, also record tube readings and irrigation dates.']]).map(x=>`<li>${T(x)}</li>`).join('')}</ul>
+  <div class="grid2"><button class="soft" id="x">${L('Isara','Close')}</button><button class="gold" id="again">↻ ${L('Ulitin','Play again')}</button></div>`);
+  $('x').onclick=()=>$('dlg').close();
+  $('again').onclick=()=>{$('dlg').close();pick={season:G.season,soil:G.soil};newGame();go('install')};
+}
+
+/* ---------- Questions ---------- */
+function ask(i,box,done){
+  const [q,opts,right,why]=QUIZ[i];
+  const order=opts.map((_,k)=>k).sort(()=>Math.random()-.5);
+  box.innerHTML=`<p><b>${T(q)}</b></p>${order.map(k=>`<button class="opt" data-k="${k}">${T(opts[k])}</button>`).join('')}<div class="why" aria-live="polite"></div>`;
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.k===right;
+    box.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.k===right){o.classList.add('right');o.style.opacity=1;o.textContent='✓ '+o.textContent}});
+    if(!ok){b.classList.add('wrong');b.style.opacity=1}
+    sfx(ok?'good':'bad');
+    box.querySelector('.why').innerHTML=`<p>${ok?'✅ '+L('Tama!','Correct!'):'❌ '+L('Hindi pa.','Not quite.')} ${T(why)}</p><button class="gold full nxt">${L('Ituloy ▶','Continue ▶')}</button>`;
+    box.querySelector('.nxt').onclick=()=>done(ok);
+  });
+}
+function checkpoint(i){
+  modal(`<h2>🚩 ${L('Pagsubok ng kaalaman','Knowledge checkpoint')}</h2><div id="qbox"></div>`);
+  ask(i,$('qbox'),ok=>{if(ok){G.points+=20;store()}$('dlg').close();farm()});
+}
+let qi=0,qs=0;
+function quiz(){
+  $('main').innerHTML=`<div class="pad"><div class="card"><h2>${L('Pagsusulit','Quiz')} ${Math.min(qi+1,QUIZ.length)}/${QUIZ.length}</h2><div id="qbox"></div></div></div>`;
+  if(qi<QUIZ.length)return ask(qi,$('qbox'),ok=>{if(ok)qs++;qi++;quiz();scrollTo(0,0)});
+  const pct=Math.round(qs/QUIZ.length*100);
+  save.quizBest=Math.max(save.quizBest,pct);if(pct>=80){mark('quiz');award('quiz')}store();
+  $('qbox').innerHTML=`<p style="font-size:30px"><b>${qs}/${QUIZ.length}</b> (${pct}%)</p><p>${pct>=80?L('Mahusay! Handa ka nang magturo sa kapitbahay.','Excellent! You can teach a neighbour.'):L('Basahin ang gabay at subukan muli. Kailangan ng 80%.','Read the guide and try again. You need 80%.')}</p><button class="gold full" id="again">↻ ${L('Ulitin','Try again')}</button>`;
+  $('again').onclick=()=>{qi=qs=0;quiz()};
+}
+
+/* ---------- Tube demonstration ---------- */
+let demoState={w:5,phase:0};
+const PHASES=[['Karaniwang AWD','Normal AWD'],['Pag-aabono','Fertilizer time'],['Pamumulaklak','Flowering'],['Bago anihin','Before harvest']];
+function demo(){
+  $('main').innerHTML=`<div class="pad"><div class="card"><h2>🧪 ${L('Subukan ang tubo','Try the tube')}</h2><p>${L('Galawin ang slider para tumaas o bumaba ang tubig. Palitan ang yugto at tingnan ang pasya.','Move the slider to raise or lower the water. Change the stage and see the decision.')}</p>
+  <div class="chips">${PHASES.map((p,i)=>`<button class="soft" data-p="${i}">${T(p)}</button>`).join('')}</div><div id="pic"></div>
+  <label>${L('Lebel ng tubig','Water level')}<input id="lvl" type="range" min="-18" max="7" value="${demoState.w}"></label><div id="verdict" class="card" aria-live="polite"></div></div></div>`;
+  const draw=()=>{
+    const{w,phase}=demoState,d=[30,35,62,95][phase];
+    $('pic').innerHTML=scene({w,d,p:100,weather:'sun'});
+    const where=w>0?L(`${w} cm ang tubig sa ibabaw ng lupa.`,`Water is ${w} cm above the soil.`):w===0?L('Pantay sa lupa ang tubig.','Water is level with the soil.'):L(`${-w} cm sa ilalim ng lupa ang tubig.`,`Water is ${-w} cm below the soil.`);
+    const act=phase===3?L('Huwag nang magpatubig. Patuyuin para sa anihan.','Do not irrigate. Let the field drain for harvest.')
+      :phase>0?(w<3?L('💧 MAGPATUBIG: kailangang may tubig sa yugtong ito.','💧 IRRIGATE: this stage needs standing water.'):L('✅ Sapat ang tubig. Bantayan.','✅ Enough water. Keep watching.'))
+      :(w<=-15?L('💧 MAGPATUBIG hanggang mga 5 cm.','💧 IRRIGATE to about 5 cm.'):L('✋ Huwag muna. Hintayin ang −15 cm.','✋ Not yet. Wait for −15 cm.'));
+    $('verdict').innerHTML=`${where}<br><b>${act}</b>`;
+    document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===phase));
+    if(w<=-15)mark('demo');
+  };
+  $('lvl').oninput=e=>{demoState.w=+e.target.value;draw()};
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{demoState.phase=+b.dataset.p;sfx('tap');draw()});
+  draw();
+}
+function guide(){
+  $('main').innerHTML=`<div class="pad"><h2>📋 ${L('Hakbang-hakbang na gabay','Step-by-step guide')}</h2>${GUIDE.map(([h,t])=>`<details><summary>${T(h)}</summary><p>${T(t)}</p></details>`).join('')}
+  <button class="gold full" id="read">✓ ${L('Nabasa ko na','I have read it')}</button></div>`;
+  $('read').onclick=()=>{mark('guide');go('home')};
+}
+function progress(){
+  const names={tutorial:['Tutorial','Tutorial'],install:['Pagkakabit ng tubo','Well installation'],demo:['Subukan ang tubo (umabot sa −15)','Tube demo (reach −15)'],guide:['Gabay','Guide'],quiz:['Pagsusulit 80%+','Quiz 80%+'],season:['Isang buong taniman','One full season']};
+  $('main').innerHTML=`<div class="pad"><div class="card"><h2>${L('Natutunan','Learning progress')}: ${learned()}%</h2>${PARTS.map(p=>`<p>${save.done[p]?'✅':'⬜'} ${T(names[p])}</p>`).join('')}<p>${L('Pinakamataas na pagsusulit','Best quiz')}: ${save.quizBest}% · ${L('Pinakamataas na ani','Best harvest')}: ${save.best}%</p></div>
+  <div class="grid2">${Object.entries(BADGES).map(([id,[icon,name]])=>`<div class="badge ${save.badges[id]?'got':''}"><b>${icon}</b>${T(name)}<br>${save.badges[id]?'✓':'🔒'}</div>`).join('')}</div>
+  <button class="soft full" id="wipe">${L('Burahin ang lahat ng progreso','Erase all progress')}</button></div>`;
+  $('wipe').onclick=()=>{if(confirm(L('Sigurado ka?','Are you sure?'))){const lang=save.lang;save=fresh();save.lang=lang;G=null;store();progress()}};
+}
+
+$('homeBtn').onclick=()=>go('home');
+$('langBtn').onclick=()=>{save.lang=save.lang==='fil'?'en':'fil';store();const open=$('dlg').open;stopAuto();if(open)$('dlg').close();render();if(G&&G.over&&open)report()};
+$('soundBtn').onclick=()=>{save.sound=!save.sound;store();$('soundBtn').textContent=save.sound?'🔊':'🔇';updateMusic();sfx('tap')};
+$('musicBtn').onclick=()=>{
+  if(!save.sound){save.sound=true;save.music=true;$('soundBtn').textContent='🔊'}else save.music=!save.music;
+  store();updateMusic();
+};
+/* Phones only allow audio after the first tap */
+document.addEventListener('click',e=>{if(!e.target.closest('#musicBtn,#soundBtn'))updateMusic()});
+$('dlg').addEventListener('cancel',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{updateMusic();if(document.hidden&&timer){stopAuto();farm()}});
+render();
+$('musicBtn').style.opacity=save.sound&&save.music?1:.45;
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
