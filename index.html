@@ -538,6 +538,279 @@ document.addEventListener('visibilitychange',()=>{updateMusic();if(document.hidd
 render();
 $('musicBtn').style.opacity=save.sound&&save.music?1:.45;
 </script>
+<style>
+#water,#tubewater,#ripple{transition:none}
+.fx{pointer-events:none}.fx *,.sway,.grow{transform-box:fill-box}
+.sway{animation-name:sway;animation-duration:var(--wind,3s)}
+.grow{transform-origin:bottom;animation:grow 1s ease-out}@keyframes grow{from{transform:scaleY(.93)}}
+.cl{animation:cl 40s linear infinite}@keyframes cl{from{transform:translateX(-140px)}to{transform:translateX(460px)}}
+.bird{animation:cl 14s linear infinite}.fly{animation:fly 5s ease-in-out infinite alternate}@keyframes fly{33%{transform:translate(35px,-18px)}66%{transform:translate(70px,6px)}to{transform:translate(100px,-10px)}}
+.ring{transform-origin:center;animation:ring 1.2s ease-out infinite}@keyframes ring{from{transform:scale(.1);opacity:1}to{transform:scale(1);opacity:0}}
+.bob{animation:bob 1.4s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(2px)}}
+.dawn{animation:dawn 1s ease-out forwards}@keyframes dawn{from{opacity:.4}to{opacity:0}}
+.grain{animation:grain .9s ease-in infinite}@keyframes grain{to{transform:translateY(85px);opacity:.3}}
+.load{height:100%;background:var(--rice);animation:load 3s linear forwards}@keyframes load{from{width:0}}
+dialog[open]{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:scale(.9)}}
+button{transition:transform .12s,filter .12s}@media(hover:hover){button:hover{filter:brightness(1.07)}}
+.paused *{animation-play-state:paused!important}
+</style>
+<script>
+(()=>{
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let cur,shown=null,raf,lastDay;
+const baseScene=scene;scene=(s,...a)=>{cur=s;return baseScene(s,...a)};
+const el=(p,h)=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','fx');g.innerHTML=h;p.append(g);return g};
+const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t))+')';
+let buf;
+function noise(freq,vol,len){
+  if(!save.sound||!audio)return;
+  if(!buf){buf=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),t=audio.currentTime;
+  s.buffer=buf;s.loop=true;f.type='lowpass';f.frequency.value=freq;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.3);g.gain.linearRampToValueAtTime(.0001,t+len);
+  s.connect(f).connect(g).connect(audio.destination);s.start(t);s.stop(t+len);
+}
+setInterval(()=>{
+  if(document.hidden||screen!=='farm'||!G||G.over)return;
+  const w=G.weather;
+  if(RAIN[w]>0)noise(2500,w==='storm'?.2:.1,3.3);else{noise(350,.06,3.3);if(Math.random()<.4)[0,.15].forEach(t=>audio&&save.sound&&note2(t))}
+},3000);
+function note2(d){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.setValueAtTime(2200,t);o.frequency.exponentialRampToValueAtTime(3400,t+.09);g.gain.setValueAtTime(.04,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.11)}
+
+function enhance(svg){
+  svg.dataset.fx=1;
+  const q=s=>svg.querySelector(s),water=q('#water'),tube=q('#tubewater'),s=cur,rain=RAIN[s.weather]>0,live=screen==='farm';
+  q('#ripple')?.remove();
+  const soil=[...svg.querySelectorAll('rect[y="250"][height="95"]')][0];
+  const surf=document.createElementNS(svg.namespaceURI,'g');water.after(surf);
+  el(surf,`<path class="wave" d="M0 0${' q10 -3 20 0 t20 0'.repeat(11)}" fill="none" stroke="#d9f1ff" stroke-width="2"/>`+[40,140,245,300].map((x,i)=>`<path class="blink" style="animation-delay:-${i*.3}s" d="M${x} 5h18" stroke="#fff8c8" stroke-width="2"/>`).join('')+(rain?[60,130,200,270].map((x,i)=>`<ellipse class="ring" style="animation-delay:-${i*.3}s" cx="${x}" cy="1" rx="12" ry="3" fill="none" stroke="#fff"/>`).join(''):''));
+  const men=el(svg,'<ellipse class="bob" cx="359" rx="28" ry="3" fill="#bfe6ff"/>').firstChild;
+  const label=[...svg.querySelectorAll('text[x="359"]')].find(t=>t.getAttribute('font-size')==='15');
+  const set=v=>{
+    const y=level(v),m=Math.max(0,Math.min(1,-v/15));
+    water.setAttribute('y',Math.min(y,250));water.setAttribute('height',Math.max(0,250-y));
+    tube.setAttribute('y',y);tube.setAttribute('height',Math.max(0,313-y));
+    men.setAttribute('cy',y);surf.setAttribute('transform',`translate(0 ${y})`);surf.style.display=v>0?'':'none';
+    soil.setAttribute('fill',mix([95,48,28],[150,98,58],m));
+    if(label)label.textContent=(v>0.5?'+':'')+Math.round(v)+' cm';
+  };
+  const from=shown??s.w,rise=s.w-from>.5,filling=live&&rise,dur=calm.matches?1:filling?3000:800,start=performance.now();
+  let extra,bar;
+  if(filling){
+    extra=el(svg,`<path class="flow" d="M2 244Q40 232 62 252H390" fill="none" stroke="#bfe6ff" stroke-width="6"/>${[0,1,2].map(i=>`<ellipse class="ring" style="animation-delay:-${i*.4}s" cx="62" cy="250" rx="45" ry="8" fill="none" stroke="#fff" stroke-width="2"/><circle class="blink" style="animation-delay:-${i*.25}s" cx="${48+i*13}" cy="${238-i%2*8}" r="3" fill="#bfe6ff"/>`).join('')}<rect x="100" y="12" width="200" height="12" rx="6" fill="#fff"/>`);
+    bar=el(extra,'<rect x="100" y="12" height="12" rx="6" fill="#1b7fc4"/>').firstChild;
+    noise(900,.25,3.2);
+  }
+  cancelAnimationFrame(raf);
+  const step=now=>{
+    if(!svg.isConnected)return;
+    const t=Math.min(1,(now-start)/dur),e=t*t*(3-2*t);shown=from+(s.w-from)*e;set(shown);
+    water.setAttribute('fill',filling?mix([138,108,70],[63,143,216],e):'#3f8fd8');
+    if(bar)bar.setAttribute('width',200*e);
+    if(t<1)raf=requestAnimationFrame(step);else{extra?.remove();q(':scope > .flow')?.remove()}
+  };
+  set(from);step(start);
+
+  svg.style.setProperty('--wind',s.weather==='storm'?'.9s':rain?'1.6s':'3s');
+  const plantsG=q('.sway')?.parentNode;
+  if(plantsG&&live&&s.d!==lastDay){plantsG.classList.add('grow');el(svg,'<rect class="dawn" width="400" height="250" fill="#ff9d3c"/>')}
+  if(live)lastDay=s.d;
+  if(!calm.matches){
+    const bird='<path d="M0 70q7-7 12 0q5-7 12 0M28 82q5-5 9 0q4-5 9 0" fill="none" stroke="#334" stroke-width="2"/>';
+    el(svg,`<g class="cl"><path d="M0 72h70q-8-24-30-14q-14-16-28 2q-14 0-12 12" fill="#fff" opacity=".7"/></g>`+(rain?'':`<g class="bird">${bird}</g><g transform="translate(90 205)"><g class="fly"><path class="blink" d="M0 0l-7-6v11zM0 0l7-6v11z" fill="#f59e0b"/></g></g>`)+(s.weather==='cloud'?'<rect class="bob" y="185" width="400" height="45" fill="#fff" opacity=".2"/>':''));
+  }
+  const hit=el(svg,'<rect x="320" y="175" width="78" height="165" fill="transparent" stroke="#fff" stroke-dasharray="4 4"/>');
+  hit.style.cssText='pointer-events:auto;cursor:pointer';hit.setAttribute('role','button');hit.setAttribute('tabindex','0');hit.setAttribute('aria-label',L('Silipin ang tubo','Check the tube'));
+  hit.onclick=()=>zoom(s);hit.onkeydown=e=>{if(e.key==='Enter')zoom(s)};
+}
+
+function zoom(s){
+  if(timer){stopAuto();farm()}
+  sfx('tap');
+  const w=s.w,Y=v=>80-v*8,live=s===G;
+  const need=live?needsWater():w<=-15,drain=live&&s.d>SOIL[s.soil].last;
+  const act=drain?L('Huwag nang magpatubig. Panahon na ng pagpapatuyo.','Do not irrigate. It is drainage time.'):need?L('Magpatubig na hanggang mga 5 cm.','Irrigate now, up to about 5 cm.'):L('Huwag muna magpatubig. Bantayan ang tubo.','No irrigation yet. Keep watching the tube.');
+  const why=w>0?L('May tubig pa sa ibabaw ng lupa.','There is still water above the soil.'):w>-15?L('Nasa ilalim na ng lupa ang tubig, pero may nakukuha pa ang ugat.','The water is below the surface, but roots can still reach it.'):L('Umabot na sa −15 cm, ang hangganan ng AWD.','It reached −15 cm, the AWD threshold.');
+  modal(`<h2>👀 ${Math.round(w)} cm</h2><svg viewBox="0 0 240 250" style="max-height:45vh"><rect y="80" width="240" height="170" fill="#8a5a36"/><rect x="70" y="20" width="90" height="220" fill="#fff" stroke="#e8690c" stroke-width="5"/>
+  <g style="transition:transform 1.2s" id="zw" transform="translate(0 ${Y(5)})"><rect class="bob" x="73" width="84" height="${240-Y(w)}" fill="#4aa8e0"/></g>
+  ${[5,0,-5,-10,-15].map(v=>`<path d="M70 ${Y(v)}h${v===-15?90:22}" stroke="${v===-15?'#c00':'#333'}" stroke-width="${v===-15?3:2}" ${v===-15?'class="blink"':''}/><text x="168" y="${Y(v)+5}" font-size="14" font-weight="800">${v} cm</text>`).join('')}<text x="4" y="75" font-size="12" fill="#222">${L('Lupa','Soil')}</text></svg>
+  <p>${why}</p><p><b>${need&&!drain?'💧 ':''}${act}</b></p><button class="gold full" id="zx">${L('Isara','Close')}</button>`);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('zw')?.setAttribute('transform',`translate(0 ${Y(w)})`)));
+  $('zx').onclick=()=>$('dlg').close();
+}
+
+const baseReport=report;
+report=()=>{
+  if(G.harvested||calm.matches)return baseReport();
+  G.harvested=true;store();
+  modal(`<div id="hv"><h2>🌾 ${L('Nag-aani si Lina','Lina is harvesting')}</h2><svg viewBox="0 0 300 160">${Array.from({length:14},(_,i)=>`<ellipse class="grain" style="animation-delay:-${i*.13}s" cx="${120+i*23%60}" cy="25" rx="3" ry="6" fill="#e3a92c"/>`).join('')}<path d="M100 95h100l-12 60h-76z" fill="#b98a4e" stroke="#6b3f1f" stroke-width="4"/><g font-size="44"><text x="30" y="140" class="bob">🌾</text><text x="220" y="140" class="bob">🌾</text></g></svg><div class="bar"><div class="load"></div></div></div>`);
+  noise(3500,.12,3);
+  const mark=$('hv');setTimeout(()=>{if(mark.isConnected&&$('dlg').open){sfx('win');baseReport()}},3100);
+};
+
+new MutationObserver(()=>{
+  const svg=$('main').querySelector('svg[viewBox="0 0 400 345"]');
+  if(!svg){shown=null;lastDay=null}else if(!svg.dataset.fx)enhance(svg);
+}).observe($('main'),{childList:true,subtree:true});
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('paused',document.hidden));
+})();
+</script>
+<style>
+body{background:linear-gradient(#dcefd9,#f3f0e2 40%)}
+header{background:linear-gradient(135deg,#123d22,#2f8142);box-shadow:0 3px 12px #0003}
+.card,details{box-shadow:0 5px 16px #1f3a1018;border-color:#e7e1c8}
+button{box-shadow:inset 0 -3px 0 #0002,0 2px 6px #0002}
+.stats{gap:6px;padding:6px;border:0;background:none}.stats div{background:var(--card);border-radius:12px;box-shadow:0 2px 8px #0001}
+#field svg{filter:drop-shadow(0 6px 10px #0003)}
+#lina{animation:bob 1.6s ease-in-out infinite alternate}
+.expert g.blink,.expert #field text[font-size="15"]{display:none}
+.good{animation:pop .35s ease-out}
+</style>
+<script>
+(()=>{
+const DIFF={easy:[.5,.8,'Madali','Easy'],normal:[1,1,'Karaniwan','Normal'],expert:[1.5,1.3,'Eksperto','Expert']};
+const diff=()=>(G&&G.diff)||'normal';
+LESSONS.pest=['Suriing mabuti ang palay at huwag agad mag-spray.','Scout the crop carefully and do not spray right away.'];
+const oNew=newGame;newGame=()=>{oNew();G.diff=save.diff||'normal';G.pests=0;store()};
+const oLose=lose;lose=(x,m,k)=>oLose(Math.max(1,Math.round(x*DIFF[diff()][0])),m,k);
+
+/* richer scenery */
+const rows=Array.from({length:21},(_,i)=>`M${i*20} 230l${(i-10)*5} 20`).join('');
+const oScene=scene;scene=(...a)=>oScene(...a)
+ .replace('>','><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa8e8"/><stop offset="1" stop-color="#e4f6ff"/></linearGradient><linearGradient id="storm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7183"/><stop offset="1" stop-color="#cdd9df"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff3a0"/><stop offset="1" stop-color="#fff3a000"/></radialGradient><pattern id="dirt" width="23" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r="1.5" fill="#000" opacity=".25"/><circle cx="16" cy="13" r="1" fill="#fff" opacity=".2"/></pattern></defs>')
+ .replace('fill="#bfe6fb"','fill="url(#sky)"').replace('fill="#b9c8d2"','fill="url(#storm)"')
+ .replace('<path d="M0 190','<circle cx="345" cy="45" r="60" fill="url(#glow)" opacity=".7"/><path d="M0 190')
+ .replace('<path d="M12 226',`<path d="${rows}" stroke="#4f8a32" stroke-width="2" stroke-dasharray="3 2"/><path d="M0 249h400" stroke="#6b4a28" stroke-width="4"/><path d="M12 226`)
+ .replace('<rect id="water"','<rect y="250" width="400" height="95" fill="url(#dirt)"/><rect id="water"');
+
+const PEST={
+ 24:['🐌',['May kuhol sa mga bagong tanim. Ano ang gagawin mo?','Golden apple snails are on the young plants. What will you do?'],['Pulutin ang kuhol at panatilihing mababaw ang tubig','Hand-pick them and keep the water shallow'],['Palalimin ang tubig','Flood the field deeper'],['Mas malayang nakakagalaw ang kuhol sa malalim na tubig.','Snails move and feed more easily in deep water.']],
+ 44:['🐛',['May kaunting dahong nakatiklop (leaffolder).','A few leaves are folded by leaffolders.'],['Bantayan muna at huwag agad mag-spray','Monitor first and do not spray right away'],['Mag-spray agad ng insecticide','Spray insecticide at once'],['Madalas makabawi ang palay, at napapatay ng spray ang mga kaibigang kulisap.','Rice often recovers, and spraying kills helpful insects.']],
+ 58:['🍂',['May batik na parang rice blast sa dahon.','Leaf spots that look like rice blast appear.'],['Panatilihin ang tubig, huwag magdagdag ng nitrogen, at kumonsulta sa technician','Keep water, add no extra nitrogen, and ask a technician'],['Dagdagan ang abonong nitrogen','Add more nitrogen fertilizer'],['Lumalala ang blast sa sobrang nitrogen at tuyong bukid.','Blast worsens with excess nitrogen and a dry field.']],
+ 76:['🦗',['May kayumangging hanip (planthopper) sa puno ng palay.','Brown planthoppers are at the base of the plants.'],['Pansamantalang patuyuan at suriin araw-araw','Drain for a few days and check daily'],['Mag-spray ng kahit anong insecticide','Spray any insecticide'],['Nakatutulong ang pagpapatuyo. Ang maling spray ay puwedeng magparami ng hanip.','Draining helps. The wrong spray can make hoppers multiply.']]
+};
+function pest(day){
+  const[i,q,ok,no,why]=PEST[day],first=Math.random()<.5;
+  G.asked['p'+day]=true;store();stopAuto();sfx('alert');
+  modal(`<div style="font-size:56px;text-align:center" class="bob">${i}</div><h2>${L('Peste o sakit!','Pest or disease!')}</h2><p>${T(q)}</p>${(first?[1,0]:[0,1]).map(k=>`<button class="opt" data-ok="${k}">${T(k?ok:no)}</button>`).join('')}<div id="pw" aria-live="polite"></div>`);
+  const btns=[...$('dlg').querySelectorAll('.opt')];
+  btns.forEach(b=>b.onclick=()=>{
+    const right=b.dataset.ok==='1';btns.forEach(x=>{x.disabled=true;if(x.dataset.ok==='1')x.classList.add('right')});
+    if(right){G.points+=20;G.pests=(G.pests||0)+1;sfx('good')}else{b.classList.add('wrong');lose(6,['Napinsala ang palay ng peste.','Pests damaged the rice.'],'pest')}
+    store();$('pw').innerHTML=`<p>${right?'✅':'❌'} ${T(why)}</p><button class="gold full" id="px">${L('Ituloy','Continue')}</button>`;
+    $('px').onclick=()=>{$('dlg').close();farm()};
+  });
+}
+const FACTS={28:['Ligtas na AWD: magsimula 1–2 linggo matapos lipat-tanim, at magpatubig kapag −15 cm na.','Safe AWD: start 1–2 weeks after transplanting, and irrigate at −15 cm.'],
+ 38:['Ayon sa IRRI, maaaring makatipid ang AWD ng hanggang 30% ng tubig-patubig, na bawas din sa krudo ng bomba.','IRRI reports AWD can save up to 30% of irrigation water, which also cuts pump fuel.'],
+ 48:['Ang laging lubog na palayan ay naglalabas ng methane. Ang AWD ay maaaring magbawas nito nang halos kalahati.','Continuously flooded fields release methane. AWD can cut it by roughly half.']};
+const oNext=nextDay;nextDay=()=>{
+  const before=G&&G.d;oNext();
+  if(!G||G.over||G.d===before||$('dlg').open||screen!=='farm')return;
+  const p=Object.keys(PEST).find(d=>G.d>=d&&G.d<+d+5&&!G.asked['p'+d]);
+  if(p){pest(p);farm()}
+  else if(FACTS[G.d]&&diff()!=='expert'){stopAuto();farm();modal(`<h2>💡 ${L('Alam mo ba?','Did you know?')}</h2><p>${T(FACTS[G.d])}</p><button class="gold full" id="fx">${L('Ituloy','Continue')}</button>`);$('fx').onclick=()=>$('dlg').close()}
+};
+
+const MISSIONS=[[['Tamang patubig nang 2 beses','Irrigate correctly twice'],()=>G.points>=20&&G.n>=2],[['Kumpletuhin ang 4 na pag-abono','Complete all 4 fertilizer applications'],()=>G.basal&&G.top1&&G.fed&&G.fed3],[['Lutasin ang 3 problema sa peste','Solve 3 pest problems'],()=>G.pests>=3],[['Umani nang walang sayang na tubig','Harvest with no wasted water'],()=>G.over&&!G.waste]];
+const rank=s=>s>=450?'🏆 '+L('Dalubhasa sa AWD','AWD Master'):s>=320?'🥈 '+L('Mahusay na Magsasaka','Skilled Farmer'):'🌱 '+L('Baguhang Magsasaka','New Farmer');
+const oFarm=farm;farm=(...a)=>{
+  if(G&&diff()==='expert'&&needsWater()&&G.tone==='bad')tell(['Silipin ang tubo at magpasya.','Check the tube and decide.']);
+  oFarm(...a);if(screen!=='farm'||!G)return;
+  document.body.classList.toggle('expert',diff()==='expert');
+  if(diff()==='expert')$('main').querySelector('.info b').textContent=L('Eksperto: walang payo.','Expert: no hints.');
+  const done=MISSIONS.map(m=>!!m[1]()),n=done.filter(Boolean).length;
+  if(n>(G.cleared||0)){G.cleared=n;toast('🎯 '+L('Misyon tapos!','Mission complete!'));sfx('win')}
+  if(G.over&&!G.score){G.score=Math.round((G.p*2+G.points+n*15)*DIFF[diff()][1]);save.ranks=[...(save.ranks||[]),[G.score,diff()]].sort((x,y)=>y[0]-x[0]).slice(0,5)}
+  store();
+  $('field').insertAdjacentHTML('afterend',`<div class="info card" style="margin-top:8px"><h3>🎯 ${L('Mga misyon','Missions')} ${n}/4 (${T(DIFF[diff()].slice(2))})</h3>${MISSIONS.map((m,i)=>`<div>${done[i]?'✅':'⬜'} ${T(m[0])}</div>`).join('')}<div class="bar"><i style="width:${n*25}%"></i></div>${G.over?`<p><b>${L('Iskor','Score')}: ${G.score} · ${rank(G.score)}</b></p>`:''}</div>`);
+};
+const oHome=home;home=()=>{
+  document.body.classList.remove('expert');oHome();
+  $('main').querySelector('.card').insertAdjacentHTML('afterend',`<div class="card"><h3>${L('Antas ng hirap (sa bagong taniman)','Difficulty (for a new season)')}</h3><div class="chips">${Object.keys(DIFF).map(k=>`<button class="soft" data-df="${k}" aria-pressed="${(save.diff||'normal')===k}">${T(DIFF[k].slice(2))}</button>`).join('')}</div></div>`);
+  $('main').querySelector('.pad').insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:10px"><h3>🏅 ${L('Pinakamataas na iskor','Top scores')}</h3>${(save.ranks||[]).map((r,i)=>`<div>${i+1}. ${r[0]} (${T(DIFF[r[1]].slice(2))}) ${rank(r[0])}</div>`).join('')||L('Wala pa. Tapusin ang isang taniman.','None yet. Finish a season.')}</div>`);
+  document.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{save.diff=b.dataset.df;store();sfx('tap');home()});
+};
+render();
+})();
+</script>
+<script>
+(()=>{
+const PLAN=[['Basal','Bago o habang nagtatanim','Before or during planting','Paghahanda ng sustansiya','Supply starting nutrients','basal'],
+['Unang topdress','7–14 araw pagkatanim','7–14 days after planting','Pagpapalakas ng paglaki at pagsusuwi','Boost growth and tillering','top1'],
+['Ikalawang topdress','Araw 25–35','Days 25–35','Pagpaparami ng suwi','More tillers','fed'],
+['Ikatlong topdress','Araw 45–55 o bago magpanicle initiation','Days 45–55 or before panicle initiation','Paghahanda sa paglabas ng uhay','Prepare for panicle emergence','fed3']];
+const EN=['Basal','First topdress','Second topdress','Third topdress'];
+const table=()=>`<table><tr><th>${L('Abono','Fertilizer')}</th><th>${L('Kailan','When')}</th><th>${L('Layunin','Purpose')}</th></tr>${PLAN.map((p,i)=>`<tr><td>${G&&G[p[5]]?'✅ ':''}${L(p[0],EN[i])}</td><td>${L(p[1],p[2])}</td><td>${L(p[3],p[4])}</td></tr>`).join('')}</table>`;
+const due=()=>!G||G.over?null:G.d>=25&&G.d<=35&&!G.fed?2:G.d>=45&&G.d<=55&&!G.fed3?3:null;
+const sprinkle=()=>{
+  const svg=$('field')?.querySelector('svg');if(!svg)return;
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.innerHTML=Array.from({length:24},(_,i)=>`<circle class="grain" style="animation-delay:-${i*.07}s" cx="${85+i*41%230}" cy="${165+i%5*7}" r="2.5" fill="#fff" stroke="#777"/>`).join('');
+  svg.append(g);setTimeout(()=>g.remove(),1800);
+};
+fertilize=()=>{
+  if(!G||G.over)return;stopAuto();const i=due();
+  if(i===null){lose(3,['Hindi pa oras ng abono. Tingnan ang iskedyul.','It is not fertilizer time. Check the schedule.'],'abono')}
+  else if(G.w<1){tell(['Tuyo ang bukid. Magpatubig muna bago mag-abono.','The field is dry. Irrigate before fertilizing.'],'bad');sfx('bad')}
+  else{G[PLAN[i][5]]=true;G.points+=15;tell(['Tama! Nailagay ang '+PLAN[i][0].toLowerCase()+'.','Correct! '+EN[i]+' applied.'],'good');sfx('good');toast('🌱')}
+  store();farm();if(i!==null&&G[PLAN[i][5]])sprinkle();
+};
+/* Watering for a due fertilizer is not wasted water */
+const oIr=irrigate;irrigate=()=>{
+  if(due()===null||G.w>=1)return oIr();
+  stopAuto();G.used+=G.w>=0?5-G.w:5+Math.min(15,-G.w)*.3;G.n++;G.w=5;G.hist[G.hist.length-1]=5;
+  tell(['Nagpatubig para sa abono. Puwede nang mag-abono.','Watered for fertilizer. You can apply it now.'],'good');sfx('water');store();farm(true);
+};
+/* Basal and first topdress happen before day 20, where the water game begins */
+function opening(){
+  const close=()=>{$('dlg').close();farm();sprinkle()};
+  const first=()=>{
+    modal(`<h2>🌱 ${L('Unang topdress','First topdress')}</h2><p>${L('Kailan ito dapat ilagay matapos magtanim?','When should it be applied after planting?')}</p>${[['2','Ika-2 araw','Day 2'],['10','Ika-10 araw','Day 10'],['22','Ika-22 araw','Day 22']].map(o=>`<button class="opt" data-a="${o[0]}">${L(o[1],o[2])}</button>`).join('')}<p id="ab1" aria-live="polite"></p>`);
+    $('dlg').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+      if(b.dataset.a!=='10'){b.classList.add('wrong');sfx('bad');$('ab1').textContent=L('Subukan muli: 7–14 araw pagkatanim.','Try again: 7–14 days after planting.');return}
+      G.top1=true;G.points+=15;store();sfx('good');close();
+    });
+  };
+  modal(`<h2>🌾 ${L('Basal na abono','Basal fertilizer')}</h2><p>${L('Bago o habang nagtatanim, ilagay ang basal para may sustansiya agad ang punla.','Apply basal before or during planting so seedlings have nutrients from the start.')}</p>${table()}<button class="gold full" id="bs">${L('Ilagay ang basal','Apply basal')}</button>`);
+  $('bs').onclick=()=>{G.basal=true;G.points+=15;store();sfx('good');first()};
+}
+const oFarm=farm;farm=(...a)=>{
+  oFarm(...a);if(screen!=='farm'||!G)return;
+  const i=due();
+  if(i!==null&&!document.body.classList.contains('expert')){$('ab').classList.add('blink');$('ab').textContent='🌱 '+L(PLAN[i][0],EN[i])}
+  $('stages').insertAdjacentHTML('afterend',`<details style="margin:8px"><summary>🌱 ${L('Iskedyul ng abono','Fertilizer schedule')}</summary>${table()}</details>`);
+  if(!G.over&&G.d===20&&!G.top1&&!$('dlg').open)opening();
+};
+const oNext=nextDay;nextDay=()=>{
+  const before=G&&G.d;oNext();
+  if(!G||G.d===before)return;
+  if(before===55&&!G.fed3){lose(8,['Nakaligtaan ang ikatlong topdress.','The third topdress was missed.'],'abono');store();farm()}
+  else if((G.d===25&&!G.fed||G.d===45&&!G.fed3)&&!$('dlg').open){stopAuto();tell(['Oras na ng topdress. May hanggang 10 araw ka.','Topdress time. You have 10 days.']);store();farm()}
+};
+const oGuide=guide;guide=()=>{oGuide();$('main').querySelector('.pad').insertAdjacentHTML('beforeend',`<div class="card"><h3>🌱 ${L('Iskedyul ng abono','Fertilizer schedule')}</h3>${table()}</div>`)};
+})();
+</script>
+<script>
+(()=>{
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+let ask=null;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const box=document.createElement('div');
+box.className='card';box.setAttribute('role','region');box.setAttribute('aria-label','Install');
+box.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:600px;margin:auto;z-index:20;border:2px solid #1f5c2e';
+box.innerHTML=`<h3>📲 ${L('I-install ang laro','Install the game')}</h3><p id="inm">${L('Ilagay ito sa home screen para mabilis buksan.','Add it to your home screen for quick access.')}</p><div class="grid2"><button class="soft" id="inx">${L('Mamaya na','Later')}</button><button class="gold" id="iny">${L('I-install','Install')}</button></div>`;
+document.body.append(box);
+const done=()=>box.remove();
+$('inx').onclick=done;
+$('iny').onclick=async()=>{
+  if(ask){ask.prompt();const r=await ask.userChoice;ask=null;if(r.outcome==='accepted')done();return}
+  $('inm').textContent=ios?L('Sa Safari: pindutin ang Share (⬆️), tapos “Add to Home Screen”.','In Safari: tap Share (⬆️), then “Add to Home Screen”.'):L('Sa menu ng browser (⋮), piliin ang “Install app” o “Add to Home screen”.','In the browser menu (⋮), choose “Install app” or “Add to Home screen”.');
+};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!box.isConnected)document.body.append(box)});
+addEventListener('appinstalled',done);
+})();
+</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
